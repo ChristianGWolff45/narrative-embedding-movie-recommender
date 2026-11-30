@@ -1,6 +1,6 @@
-# Reel Notes — Narrative Movie Recommender
+# Movie Recommender: Narrative Embeddings
 
-Reel Notes finds films by comparing the story details viewers care about. It pairs a conventional whole-film embedding with five separate narrative dimensions: plot, themes, characters, tone, and narrative structure. The local web app supports film search, reference lists, an adjustable story mix, and an offline evaluation report.
+Movie Recommender finds films by comparing the story details viewers care about. It pairs a conventional whole-film embedding with five separate narrative dimensions: plot, themes, characters, tone, and narrative structure. The local web app supports film search, reference lists, an adjustable story mix, and an offline evaluation report.
 
 ## Current collection
 
@@ -114,5 +114,5 @@ The unmodified TMDB wordmark in the Credits section is the [approved blue short 
 - `src/` — MovieLens/TMDB catalog ingestion and the single-embedding baseline.
 - `labeler/` — resumable local LLM labeling and progress tracking.
 - `trainer/` — narrative embedding construction, recommendation evaluation, and benchmarks.
-- `webapp/` — the local web server and responsive Reel Notes interface.
+- `webapp/` — the local web server and responsive Movie Recommender interface.
 - `bin/` — project commands for fetching, labeling, building, evaluating, and serving.
