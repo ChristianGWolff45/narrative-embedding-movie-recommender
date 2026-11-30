@@ -1,0 +1,23 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Christian. Read the research question exactly as it was in the proposal.\nThen the hypothesis: better cross-genre diversity and preference match,\nat the price of more storage and latency.\n\"We'll grade ourselves against this at the end.\"",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides/files/QuestionSlide/eb237bf7c99898c5.mp4",
+      "rev_file": "slides/files/QuestionSlide/eb237bf7c99898c5_reversed.mp4"
+    }
+  ],
+  "resolution": [
+    1920,
+    1080
+  ],
+  "background_color": "white"
+}

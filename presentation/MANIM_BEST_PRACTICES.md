@@ -60,7 +60,7 @@ presentation/
 - Prefix files with `s01_`, `s02_` so the talk order matches the alphabetical order of the files.
 - One `Slide` class per file is easiest to split between teammates and avoids merge conflicts. Use several only for short, tightly linked beats.
 - Pull real numbers (evaluation metrics, example movies) from the recommender's output files, not hand-typed values, so the slides cannot drift from the results.
-- Never commit `media/` or `slides/`: they are large and can always be rebuilt.
+- Never commit `media/` (the render cache, large and rebuildable). The final deck's `slides/`, `previews/` and `final_deck.pdf` are committed so teammates can present without rendering; re-run `./present.sh pdf` and `./preview.sh` and commit them again after changing a slide.
 
 ## Presentation workflow
 

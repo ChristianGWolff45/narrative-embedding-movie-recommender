@@ -1,0 +1,23 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "All three, or Christian. Go row by row against the hypothesis from slide 2.\nRelevance: not supported against the single vector, inconclusive against genre.\nDiversity: strongly better than genre matching, slightly worse than single.\nPreference match: not tested without the user study.\nCost: higher, as predicted, but small and inside the budget at our scale.\nBottom line: partly answered.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides/files/ScorecardSlide/c05fad862fc9c1ac.mp4",
+      "rev_file": "slides/files/ScorecardSlide/c05fad862fc9c1ac_reversed.mp4"
+    }
+  ],
+  "resolution": [
+    1920,
+    1080
+  ],
+  "background_color": "white"
+}

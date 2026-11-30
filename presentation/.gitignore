@@ -1,6 +1,4 @@
 .venv/
 media/
-slides/
 __pycache__/
-previews/
-final_deck.*
+final_deck.html

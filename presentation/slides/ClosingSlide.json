@@ -1,0 +1,23 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "All three. One-sentence recap, then questions.\nBackup: slides 10 to 12 for numbers; the evaluation report is in reports/.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides/files/ClosingSlide/c5fa15259de293d2.mp4",
+      "rev_file": "slides/files/ClosingSlide/c5fa15259de293d2_reversed.mp4"
+    }
+  ],
+  "resolution": [
+    1920,
+    1080
+  ],
+  "background_color": "white"
+}

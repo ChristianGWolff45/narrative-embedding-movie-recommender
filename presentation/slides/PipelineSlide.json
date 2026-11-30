@@ -1,0 +1,23 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Marshall. MovieLens gives ratings (used for evaluation); TMDB gives the\nsynopsis, genres, keywords and cast. Films with at least 500 ratings and a\nTMDB match: 6,194. Qwen2.5-3B, run locally, labels each film with themes,\ntone, characters and story structure. Read the Shawshank label aloud.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides/files/PipelineSlide/b33f62af9359249a.mp4",
+      "rev_file": "slides/files/PipelineSlide/b33f62af9359249a_reversed.mp4"
+    }
+  ],
+  "resolution": [
+    1920,
+    1080
+  ],
+  "background_color": "white"
+}

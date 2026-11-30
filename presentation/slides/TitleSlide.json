@@ -1,0 +1,23 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "All three. Introduce the team and roles (same as the proposal).\nOne sentence: we tested whether splitting a movie into narrative dimensions\nmakes recommendations better, and what it costs.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides/files/TitleSlide/1fc1e83fa9d9aef7.mp4",
+      "rev_file": "slides/files/TitleSlide/1fc1e83fa9d9aef7_reversed.mp4"
+    }
+  ],
+  "resolution": [
+    1920,
+    1080
+  ],
+  "background_color": "white"
+}

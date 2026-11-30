@@ -1,0 +1,23 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Marcus. Our best explanation is label quality: the 3B model put character\nnames where we asked for roles, and called Shawshank \"nonlinear\". The\nstructure dimension was the weakest. The single document already contains\nthe plot and cast, so separate vectors add little new signal.\nThe metric itself favors popular films. And there was no user study, and\nthe budget numbers were chosen after the proposal.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides/files/LimitationsSlide/f641318a1de18733.mp4",
+      "rev_file": "slides/files/LimitationsSlide/f641318a1de18733_reversed.mp4"
+    }
+  ],
+  "resolution": [
+    1920,
+    1080
+  ],
+  "background_color": "white"
+}

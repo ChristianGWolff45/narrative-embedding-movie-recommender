@@ -1,0 +1,23 @@
+{
+  "slides": [
+    {
+      "loop": false,
+      "auto_next": false,
+      "playback_rate": 1.0,
+      "reversed_playback_rate": 1.0,
+      "notes": "Marcus. At Milestone 1 we had stages 1 and 2: the single-embedding baseline\n(0.14 ms per title query) and a first five-vector prototype.\nStages 3 and 4 were the plan; both are done now. The rest of the talk is\nwhat we built and what we found.",
+      "dedent_notes": true,
+      "skip_animations": false,
+      "src": null,
+      "type": "video",
+      "direction": "horizontal",
+      "file": "slides/files/RecapSlide/747760090e09c5a4.mp4",
+      "rev_file": "slides/files/RecapSlide/747760090e09c5a4_reversed.mp4"
+    }
+  ],
+  "resolution": [
+    1920,
+    1080
+  ],
+  "background_color": "white"
+}
