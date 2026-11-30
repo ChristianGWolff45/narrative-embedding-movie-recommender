@@ -10,6 +10,7 @@ Manim Community Edition 0.21.0 and manim-slides 5.7.0 are installed in their own
 | --- | --- | --- |
 | manim | 0.21.0 (`>=0.19,<0.22`) | 0.22 removed a config option that manim-slides 5.7 still sets, so every render crashes |
 | manim-slides[pyside6] | 5.7.0 | Live presenting with click-to-advance; PySide6 is the Qt backend for its player |
+| pillow | 12.x (`<13`) | Manim 0.21 calls `Image.fromarray(..., mode=...)`, which Pillow 13 removed; any `ImageMobject` crashes |
 | numpy | 2.x | Pulled in by Manim; never install into the root `.venv` |
 
 System dependencies were already present on this machine: Cairo and Pango dev headers, ffmpeg, and a full TeX Live (needed for `MathTex`/`Tex`). A teammate on a fresh Ubuntu box needs `sudo apt install libcairo2-dev libpango1.0-dev ffmpeg texlive-latex-extra texlive-fonts-extra dvisvgm`.
@@ -24,6 +25,18 @@ uv run manim-slides SmokeTest                    # present it (→ next, ← pre
 ```
 
 Quality flags: `-ql` 480p15 for drafting, `-qm` 720p30, `-qh` 1080p60 for the real talk, `-qk` 4K only if the projector supports it. Add `-p` to open the result when done.
+
+## Final deck
+
+The final presentation lives in `scenes/s01_intro.py` … `scenes/s04_conclusion.py`, one `Slide` class per slide, all built on `deck.DeckSlide` (title, content, footer, speaker notes). Slides are static full frames for now; add animations inside each class's `build()` / `construct()` later. Talk order is `deck.ORDER`. Every number is read from `../reports/*.json`; app screenshots are in `assets/screenshots/` (a 79-film demo subset, captioned as such on the slides).
+
+```bash
+./preview.sh                 # still PNG of every slide into previews/ (fast layout check)
+./preview.sh CostSlide       # just one slide
+./present.sh                 # render at 1080p and present (→ next, ← back, F fullscreen)
+./present.sh pdf             # final_deck.pdf, one page per slide
+./present.sh html            # final_deck.html, one offline file
+```
 
 ## Project structure
 
@@ -86,11 +99,13 @@ Every animation should show a change the audience needs to see; if it is only de
 
 | Constant | Color | Means |
 | --- | --- | --- |
-| `ACCENT` | teal | the user / query taste vector |
-| `HIGHLIGHT` | orange | the recommended movie, the answer |
-| `SECONDARY` | blue | the rest of the catalog |
-| `MUTED` | grey | context, axes, de-emphasized items |
-| `BG` | #0f1117 | background (dark reads best on projectors) |
+| `ACCENT` | teal | the narrative (multi-vector) system, the query |
+| `HIGHLIGHT` | orange | the recommended movie, the key number |
+| `SECONDARY` | blue | the single-vector baseline, the rest of the catalog |
+| `OTHER` | grey | other baselines, random weightings |
+| `MUTED` | grey | captions, axes, de-emphasized items |
+| `GOOD` / `BAD` / `UNSURE` | green / red / amber | verdicts: supported / not supported / inconclusive |
+| `BG` | #FFFFFF | background (white deck, dark text) |
 
 **Layout by relation, not coordinates.** Position objects relative to each other so a change ripples correctly:
 
@@ -197,6 +212,8 @@ The first three bit us while setting up; the rest are the usual Manim traps.
 | uv says manim and the recommender are "incompatible" | numpy ≥ 2.1 vs numpy < 2 | Run everything from `presentation/`, never add manim to the root project |
 | `-s` saves the PNG, then fails with "Cannot merge an empty list of files" | manim-slides expects video output | Harmless; the PNG in `media/images/` is fine. Or test layout on a plain `Scene` |
 | `ModuleNotFoundError: style` | Helper module outside `scenes/` | Keep shared modules next to the scene files |
+| `ValueError` from `Image.fromarray` when a slide has an image | Pillow 13 with manim 0.21 | Keep the `pillow<13` pin in `pyproject.toml` |
+| Lines in a paragraph are unevenly spaced | Lines stacked with `arrange`, so descenders shift each line | Render a paragraph as one `Text` with `\n` (see `deck.paragraph`) |
 | LaTeX error with a cryptic log | Unescaped `\`, missing `r""`, or `&`/`%` in text | Use raw strings; check the `.log` path printed in the error |
 | Object appears but never animates, or vanishes | Called `self.add` after `play`, or animated a copy | Animate the object itself; use `self.add` only for static setup |
 | `Transform` leaves a ghost or the wrong object moves later | `Transform(a, b)` keeps `a` on screen as b's shape | Use `ReplacementTransform` when you'll keep referring to `b` |
