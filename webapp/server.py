@@ -373,7 +373,7 @@ APP: RecommenderApp | None = None
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "ReelNotes/1.0"
+    server_version = "MovieRecommender/1.0"
 
     def _send(self, body: bytes, content_type: str, status: int = 200, cache: str = "no-store") -> None:
         self.send_response(status)
@@ -450,12 +450,12 @@ def main() -> None:
     args = parser.parse_args()
     APP = RecommenderApp()
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"Reel Notes is ready at http://{args.host}:{args.port}", flush=True)
+    print(f"Movie Recommender is ready at http://{args.host}:{args.port}", flush=True)
     print(f"Collection: {len(APP.records):,} films; narrative profile {'ready' if APP.multi_data is not None else 'waiting for labels'}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping Reel Notes.", flush=True)
+        print("\nStopping Movie Recommender.", flush=True)
     finally:
         server.server_close()
 

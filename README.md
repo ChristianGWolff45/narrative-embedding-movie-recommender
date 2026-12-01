@@ -16,11 +16,13 @@ uv pip install --python .venv/bin/python -e .
 bin/web
 ```
 
-Then open `http://127.0.0.1:8765`. On COMECH-2080, run as `jvaught2` from `~/marshall/csce585-movie-recommender` and bind to its Tailscale address to keep the preview on the private tailnet:
+Then open `http://127.0.0.1:8765`. To reach the app from another machine on a private network, bind it to that machine's address instead:
 
 ```bash
-bin/web --host 100.64.182.86 --port 8765
+bin/web --host <server-address> --port 8765
 ```
+
+The app needs the generated catalog and vectors under `data/` and `artifacts/`, which are not in Git (see the next section).
 
 The app starts with the single-film profile. Once the full narrative artifact and evaluation report exist, it enables the story-mix controls automatically. Genre and year filters apply to both profiles.
 
@@ -97,6 +99,16 @@ The evaluator compares single and weighted narrative retrieval against genre, po
 
 **Tests:** `uv pip install --python .venv/bin/python -e '.[dev]'`, then `.venv/bin/python -m pytest`. The tests build a synthetic catalog, ratings and artifact, so no real data is needed.
 
+## Final report and presentation
+
+- **Report:** [`report/main.pdf`](report/main.pdf) is the IEEE-format final report. `report/build.sh` regenerates every figure input and number from `reports/*.json`, then builds the PDF. It needs Python 3 with Pillow and a TeX Live install with IEEEtran, TikZ and pgfplots.
+- **Presentation:** [`presentation/final_presentation.pdf`](presentation/final_presentation.pdf) is the final presentation, exported from the team's Google Slides deck.
+- **Results:** [`reports/real_data_report.md`](reports/real_data_report.md) summarizes the evaluation, cost measurements and reproduction commands.
+
+## License
+
+Released under the [MIT License](LICENSE).
+
 ## Design and data credits
 
 The interface uses an editorial type hierarchy, responsive layouts, keyboard focus styling, visible labels, and reduced-motion support. It follows WCAG 2.2 guidance for contrast, keyboard focus, and target sizing, with the Material 3 typography guidance for readable body text and clear type roles.
@@ -116,3 +128,8 @@ The unmodified TMDB wordmark in the Credits section is the [approved blue short 
 - `trainer/` — narrative embedding construction, recommendation evaluation, and benchmarks.
 - `webapp/` — the local web server and responsive Movie Recommender interface.
 - `bin/` — project commands for fetching, labeling, building, evaluating, and serving.
+- `tests/` — synthetic-data tests for statistics, evaluation, benchmarks, and the web server.
+- `reports/` — committed evaluation, benchmark, and load-test results with charts.
+- `report/` — the LaTeX final report and its figure scripts.
+- `presentation/` — the final presentation as a PDF.
+- `movie_recommender_data_sources.md`, `notes.txt` — early planning notes from the start of the project.

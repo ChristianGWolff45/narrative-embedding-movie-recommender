@@ -20,7 +20,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / "reports"
-SHOTS = ROOT / "presentation" / "assets" / "screenshots"
+SHOTS = Path(__file__).resolve().parent / "screenshots"
 OUT = Path(__file__).resolve().parent / "generated"
 
 # Header plus the first row of three result cards, same box for both screenshots.

@@ -1,9 +1,0 @@
-[project]
-name = "movie-recommender-presentation"
-version = "0.1.0"
-requires-python = ">=3.12"
-dependencies = [
-    "manim>=0.19,<0.22",
-    "manim-slides[pyside6]>=5.7.0",
-    "pillow>=10,<13",  # manim 0.21 calls Image.fromarray(mode=...), removed in Pillow 13
-]
