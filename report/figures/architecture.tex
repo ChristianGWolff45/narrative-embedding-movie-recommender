@@ -1,0 +1,42 @@
+% Figure 2: system architecture. Single-column TikZ figure; colors from preamble.
+\begin{tikzpicture}[
+    font=\footnotesize,
+    box/.style={draw=ink!55, fill=panel, rounded corners=2pt, align=center,
+                minimum height=0.95cm, inner sep=3pt},
+    data/.style={box, fill=white},
+    key/.style={box, draw=narr, line width=0.9pt},
+    use/.style={box, minimum width=2.45cm, text width=2.3cm},
+    flow/.style={-{Stealth[length=2mm]}, ink!70, line width=0.6pt},
+    note/.style={font=\scriptsize, text=ink!70, align=left},
+    node distance=0.42cm,
+  ]
+  \node[data, text width=3.1cm] (ml) {\textbf{MovieLens 32M}\\ratings, links};
+  \node[data, text width=3.1cm, right=0.35cm of ml] (tmdb) {\textbf{TMDB API}\\overview, genres, keywords,\\director, cast};
+  \node[box, text width=7.0cm, below=0.5cm of $(ml.south)!0.5!(tmdb.south)$] (filter)
+    {\textbf{Catalog}\\$\geq$500 ratings and a TMDB match: \nFilms{} films};
+  \node[box, text width=7.0cm, below=of filter] (llm)
+    {\textbf{LLM labeler} (Qwen2.5-3B-Instruct, local)\\themes $\cdot$ tone $\cdot$ characters $\cdot$ narrative structure};
+  \node[box, text width=7.0cm, below=of llm] (enc)
+    {\textbf{Encoder} (all-MiniLM-L6-v2, frozen)\\1 single-vector document + 5 narrative fields, 384-d each};
+  \node[key, text width=7.0cm, below=of enc] (art)
+    {\textbf{Vector artifact} \texttt{movie\_embeddings.npz}\\6 arrays $\times$ \nFilms{} films};
+  \node[use, below=0.55cm of art.south west, anchor=north west] (app)
+    {\textbf{Web app}\\weighted cosine, filters};
+  \node[use, below=0.55cm of art.south, anchor=north] (eval)
+    {\textbf{Evaluator}\\co-like rate, diversity};
+  \node[use, below=0.55cm of art.south east, anchor=north east] (bench)
+    {\textbf{Benchmark}\\latency, memory, load};
+
+  \draw[flow] (ml.south) -- (ml.south |- filter.north);
+  \draw[flow] (tmdb.south) -- (tmdb.south |- filter.north);
+  \draw[flow] (filter) -- (llm);
+  \draw[flow] (llm) -- (enc);
+  \draw[flow] (enc) -- (art);
+  \draw[flow] (art.south -| app) -- (app);
+  \draw[flow] (art) -- (eval);
+  \draw[flow] (art.south -| bench) -- (bench);
+  % Ratings bypass the model and are used only for scoring: route under the bottom row.
+  \draw[flow, dashed, rust] (ml.west) -- ++(-0.3,0) coordinate (bend)
+    |- ($(eval.south)+(0,-0.35)$) -- (eval.south);
+  \node[note, text=rust, rotate=90, anchor=south] at ($(bend)!0.5!(bend |- app.south)$) {ratings: evaluation only};
+\end{tikzpicture}

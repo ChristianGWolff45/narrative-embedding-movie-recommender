@@ -1,0 +1,48 @@
+% Figure 6: every weight setting relative to the single-vector baseline, one panel per k.
+% Data: generated/weights-k{5,10,20}-{random,single,equal}.csv from reports/evaluation.json.
+\newcommand{\weightpoints}[2]{%
+  % Quadrant where a weighting would beat the baseline on both metrics.
+  \fill[narr!8] (axis cs:0,0) rectangle (axis cs:2,20);
+  \draw[rust, line width=0.7pt] (axis cs:0,-12) -- (axis cs:0,20);
+  \draw[rust, line width=0.7pt] (axis cs:-11,0) -- (axis cs:2,0);
+  \addplot[only marks, mark=*, mark size=1.3pt, color=ink!35]
+    table[col sep=comma, x=x, y=y] {figures/generated/weights-k#1-random.csv};
+  #2\addlegendentry{Random weights}
+  \addplot[only marks, mark=*, mark size=1.9pt, color=narr,
+           visualization depends on={value \thisrow{anchor} \as \labelanchor},
+           nodes near coords, point meta=explicit symbolic,
+           every node near coord/.append style={font=\scriptsize, text=ink, anchor=\labelanchor, inner sep=1.5pt}]
+    table[col sep=comma, x=x, y=y, meta=label] {figures/generated/weights-k#1-single.csv};
+  #2\addlegendentry{One dimension only}
+  \addplot[only marks, mark=diamond*, mark size=2.8pt, color=narr!55!black,
+           visualization depends on={value \thisrow{anchor} \as \labelanchor},
+           nodes near coords, point meta=explicit symbolic,
+           every node near coord/.append style={font=\scriptsize\bfseries, text=ink, anchor=\labelanchor, inner sep=1.5pt, xshift=1.5pt}]
+    table[col sep=comma, x=x, y=y, meta=label] {figures/generated/weights-k#1-equal.csv};
+  #2\addlegendentry{Equal weights}
+}
+\providecommand{\gobblelegend}[1]{}% drop \addlegendentry in panels after the first
+\begin{tikzpicture}
+  \begin{groupplot}[
+      group style={group size=3 by 1, horizontal sep=0.35cm, y descriptions at=edge left},
+      width=0.34\textwidth, height=4.6cm,
+      xmin=-11, xmax=2, ymin=-12, ymax=20,
+      xtick={-10,-5,0}, ytick={-10,-5,0,5,10,15},
+      tick label style={font=\scriptsize},
+      label style={font=\footnotesize},
+      title style={font=\footnotesize, yshift=-1ex},
+      axis line style={ink!45}, tick style={ink!45},
+      grid=major, major grid style={ink!10},
+      xlabel={Co-like rate vs.\ single (pp)},
+      clip=false,
+    ]
+    \nextgroupplot[title={$k=5$}, ylabel={Genre diversity vs.\ single (pp)}]
+    \weightpoints{5}{\gobblelegend}
+    \nextgroupplot[title={$k=10$}]
+    \weightpoints{10}{\gobblelegend}
+    \nextgroupplot[title={$k=20$}, legend to name=weightslegend, legend columns=3,
+                   legend style={font=\scriptsize, draw=none, /tikz/every even column/.append style={column sep=8pt}}]
+    \weightpoints{20}{}
+  \end{groupplot}
+  \node[anchor=south] at ($(group c2r1.north)+(0,0.45cm)$) {\pgfplotslegendfromname{weightslegend}};
+\end{tikzpicture}

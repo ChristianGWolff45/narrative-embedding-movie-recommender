@@ -1,0 +1,33 @@
+% Figure 5: narrative model minus each baseline, paired by seed film, 95% bootstrap CIs.
+% Data: generated/paired-{colike,diversity}.csv from reports/evaluation.json.
+\newcommand{\pairedpanel}[1]{%
+  \draw[ink!60, line width=0.6pt] (axis cs:0,0.4) -- (axis cs:0,4.9);
+  \addplot[only marks, mark=none, point meta=explicit, forget plot,
+           nodes near coords={\pgfmathprintnumber[fixed, precision=1, showpos]{\pgfplotspointmeta}},
+           every node near coord/.append style={font=\scriptsize, text=ink, anchor=west, fill=white,
+                                                 inner sep=1pt, xshift=1pt}]
+    table[col sep=comma, x=lx, y=y, meta=x] {figures/generated/paired-#1.csv};
+  \addplot[only marks, mark=*, mark size=1.8pt, color=narr,
+           error bars/.cd, x dir=both, x explicit, error bar style={line width=0.9pt, color=narr},
+           error mark options={rotate=90, mark size=2pt, color=narr}]
+    table[col sep=comma, x=x, y=y, x error minus=lo, x error plus=hi] {figures/generated/paired-#1.csv};
+}
+\begin{tikzpicture}
+  \begin{groupplot}[
+      group style={group size=2 by 1, horizontal sep=0.3cm, y descriptions at=edge left},
+      width=0.56\columnwidth, height=3.9cm,
+      ymin=0.4, ymax=4.9, ytick=data, table/col sep=comma,
+      yticklabels from table={figures/generated/paired-colike.csv}{label},
+      tick label style={font=\scriptsize}, label style={font=\footnotesize},
+      title style={font=\footnotesize, yshift=-1ex},
+      axis line style={ink!45}, tick style={ink!45},
+      xmajorgrids, major grid style={ink!10},
+    ]
+    \nextgroupplot[title={Co-like rate}, xmin=-30, xmax=16, xtick={-30,-20,-10,0,10},
+                   xlabel={Narrative minus baseline (pp)}]
+    \pairedpanel{colike}
+    \nextgroupplot[title={Genre diversity}, xmin=-35, xmax=75, xtick={-25,0,25,50},
+                   xlabel={Narrative minus baseline (pp)}]
+    \pairedpanel{diversity}
+  \end{groupplot}
+\end{tikzpicture}

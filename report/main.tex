@@ -1,0 +1,367 @@
+% CSCE 585 final report. Build with: report/build.sh
+% Numbers in the text come from figures/generated/numbers.tex, which
+% figures/make_figures.py writes from reports/*.json. Do not type them by hand.
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[caption=false,font=footnotesize]{subfig}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+% One palette for every figure; matches the SVG charts in reports/.
+\definecolor{ink}{HTML}{263238}
+\definecolor{narr}{HTML}{236B69}
+\definecolor{rust}{HTML}{B4563E}
+\definecolor{panel}{HTML}{F1F3F1}
+
+\graphicspath{{figures/generated/}}
+\input{figures/generated/numbers.tex}
+
+% Draft markers; remove before submission.
+\newcommand{\todo}[1]{\textcolor{rust}{[TODO: #1]}}
+
+\begin{document}
+
+\title{What Makes Movies Similar? Controllable Recommendations through Narrative Embeddings}
+
+\author{\IEEEauthorblockN{Christian Wolff, Marcus Sostak, Marshall Pigford}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+University of South Carolina, Columbia, SC, USA}}
+
+\maketitle
+
+\begin{abstract}
+Movie recommenders usually reduce a film to one embedding or a genre match, which hides what ``similar'' means and tends to repeat the same kind of film. We asked whether splitting each film into five narrative dimensions (plot, themes, characters, tone and story structure) produces more relevant and more varied recommendations than single-embedding and genre-based baselines while staying within a fixed latency and storage budget. We labeled \nFilms{} MovieLens films with a locally run Qwen2.5-3B model, embedded each dimension with a frozen MiniLM encoder, and ranked films by a viewer-weighted cosine similarity in a local web app. On \nQueries{} seed films, scored with a ratings-based co-like rate, the narrative model was not more relevant than one whole-film embedding (\vsSingleColike~percentage points, Holm $p=\vsSingleColikeP$) and no weighting of the dimensions beat it. It was \vsGenreDiv~points more genre-diverse than genre matching. The cost was small: p95 search latency of \latMulti{}~ms versus \latSingle{}~ms and \memTotal{}~MiB of vectors against a 256~MiB budget. Narrative embeddings bought viewer control and cross-genre breadth, not accuracy, so our research question is only partly answered.
+\end{abstract}
+
+\begin{IEEEkeywords}
+recommender systems, sentence embeddings, multi-vector retrieval, controllability, diversity, LLM annotation
+\end{IEEEkeywords}
+
+% ------------------------------------------------------------------
+\section{Introduction}
+
+Two people can call the same pair of films similar for different reasons: one cares that both are about hope under confinement, another that both are tense, a third that both follow an ensemble cast. Most recommenders cannot tell these reasons apart. A content-based recommender typically embeds a film's description as a single vector, and a genre filter matches labels such as ``Crime'' or ``Drama.'' Both give the viewer one fixed notion of similarity, and both tend to return more of the same kind of film.
+
+This project tests whether a recommender that keeps narrative dimensions separate does better. Our research question, from the project proposal, is: \emph{Can a multi-embedding movie recommender generate more relevant and diverse recommendations than single-embedding and genre-based baselines while meeting a fixed latency and storage budget?} Our hypothesis was that such a system ``will improve cross-genre diversity and how well recommendations match a user's similarity preferences, but will cost more storage and increased latency.'' Our Milestone~1 update restated the expected gain as relevance, so we test both relevance and diversity.
+
+Fig.~\ref{fig:shawshank} shows the behavior that motivated the project. For \emph{The Shawshank Redemption}, a single description embedding returns prison and crime films; the narrative model returns escape and endurance stories. Whether this difference holds across many films, and what it costs, is what the rest of the report measures.
+
+We built the system end to end: a data pipeline over MovieLens and TMDB, LLM-generated narrative labels, five per-dimension embeddings, a weighted ranking that viewers control with sliders, and a local web app (Section~\ref{sec:method}). We evaluated it against four baselines with a paired statistical design and measured its latency, memory and storage (Section~\ref{sec:setup}). Our contributions are:
+\begin{itemize}
+  \item a controllable narrative recommender and web app over \nFilms{} films, released with its code~\cite{repo};
+  \item an evaluation harness with paired bootstrap intervals, permutation tests, Holm correction and a sweep over \nCells{} weight settings and list lengths, plus a latency and memory benchmark;
+  \item a negative result: separate narrative embeddings increased viewer control and cross-genre variety at small cost, but did not improve relevance over one whole-film embedding.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \subfloat[Single-vector baseline]{\includegraphics[width=0.485\textwidth]{shawshank-single.png}}\hfill
+  \subfloat[Narrative model, equal weights]{\includegraphics[width=0.485\textwidth]{shawshank-narrative.png}}
+  \caption{Top three recommendations for \emph{The Shawshank Redemption} in our web app. The single-vector baseline (a) matches surface features of the description, such as prison and crime; the narrative model (b) returns stories of escape and endurance. This contrast motivated the project; Section~\ref{sec:results} tests whether it holds across \nQueries{} seed films. Screenshots come from a 79-film demo sample with the real labels; Table~\ref{tab:shawshank} lists the full-catalog results.}
+  \label{fig:shawshank}
+\end{figure*}
+
+% ------------------------------------------------------------------
+\section{Related Work}
+
+\textbf{Content-based recommendation.} Content-based recommenders rank items by the similarity of their descriptions to items a user liked~\cite{lops2011content}. Sentence encoders such as Sentence-BERT~\cite{reimers2019sbert} and the distilled MiniLM family~\cite{wang2020minilm} make this practical: a short text becomes a dense vector, and cosine similarity between vectors stands in for semantic similarity. Our single-vector baseline is this standard design.
+
+\textbf{Multiple vectors per item.} Late-interaction retrievers such as ColBERT~\cite{khattab2020colbert} keep several vectors per document instead of one, and score with the best matches between them. Our model also keeps several vectors per film, but each one stands for a named narrative dimension, so a viewer can decide how much each counts.
+
+\textbf{Diversity.} Accuracy alone favors lists of near-duplicates. Ziegler et al.~\cite{ziegler2005diversification} introduced intra-list diversity and showed that users value more varied lists; Kaminskas and Bridge~\cite{kaminskas2016beyond} survey diversity, novelty and coverage metrics. We use intra-list genre distance as our diversity measure.
+
+\textbf{LLMs as annotators.} Large language models can label text at a quality comparable to crowd workers for some tasks~\cite{gilardi2023chatgpt}. We use a small open model, Qwen2.5-3B~\cite{qwen2024qwen25}, so that labeling runs locally at low cost; Section~\ref{sec:discussion} shows that its label quality limited our results.
+
+Our work differs from these in combining named, viewer-weighted narrative vectors with a cost budget, and in testing the combination against a single-vector baseline built from the same encoder.
+
+% ------------------------------------------------------------------
+\section{Data}
+\label{sec:data}
+
+We combined two public sources (Table~\ref{tab:data}). MovieLens 32M~\cite{harper2015movielens} supplies user ratings and links to TMDB identifiers. The TMDB API~\cite{tmdb} supplies each film's title, overview, genres, keywords, director and top-billed cast. We kept films with at least 500 MovieLens ratings and a TMDB match, which gave 6,223 candidates, of which \nFilms{} had usable metadata. Ratings are used only to evaluate recommendations, never to produce them, so the recommender itself is purely content-based.
+
+Milestone~1 described the full TMDB catalog of 87,585 films. We evaluate on the \nFilms{}-film subset because only films with many ratings can be scored by our relevance measure (Section~\ref{sec:setup}); the larger catalog appears only in the scaling analysis.
+
+\begin{table}[t]
+  \caption{Data used in this project}
+  \label{tab:data}
+  \centering
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Item & Value \\
+    \midrule
+    MovieLens ratings loaded for evaluation & 29,782,953 \\
+    Films with $\geq$500 ratings and a TMDB match & 6,223 \\
+    Films with usable metadata and labels & \nFilms{} \\
+    TMDB fields per film & 6 \\
+    LLM label lists per film & 4 \\
+    Seed films in the evaluation & \nQueries{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Narrative labels.} We prompted Qwen2.5-3B-Instruct~\cite{qwen2024qwen25}, run locally, with each film's TMDB metadata and asked for four JSON lists: 3--8 themes, 2--5 tone descriptors, 3--8 character roles, types or relationships, and 3--6 story-structure descriptors, using only evidence in the metadata. Labeling took a median of 1.36~s per film. Listing~\ref{lst:label} shows the label for \emph{The Shawshank Redemption}. Two flaws are visible and recur across the catalog: the character list holds names rather than roles, and the structure list includes ``Nonlinear'' for a film told in order. We return to both in Section~\ref{sec:discussion}.
+
+\begin{figure}[t]
+\scriptsize
+\begin{verbatim}
+themes:     Hope, Justice, Injustice, Friendship,
+            Rehabilitation, Betrayal, Power Dynamics,
+            Morality
+tone:       Dramatic, Serious, Thought-provoking,
+            Hopeful
+characters: Andy Dufresne, Ellis Boyd 'Red' Redding,
+            Warden Norton, Captain Byron T. Hadley, ...
+structure:  Quest, Ensemble, Nonlinear
+\end{verbatim}
+\caption{Qwen2.5-3B label for \emph{The Shawshank Redemption}. Themes and tone are reasonable; the character list gives names instead of the roles the prompt asked for, and ``Nonlinear'' is wrong.}
+\label{lst:label}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Method and System}
+\label{sec:method}
+
+\subsection{Embeddings}
+
+Both models use the same frozen sentence encoder, all-MiniLM-L6-v2~\cite{wang2020minilm,minilmcard}, which maps text to a 384-dimensional unit vector. No model was trained or fine-tuned, as the proposal scoped out.
+
+\textbf{Single-vector baseline.} Each film's title, overview, genres, keywords, director and cast are joined into one document and encoded as one vector, $v(m)$.
+
+\textbf{Narrative model.} Each film gets five vectors, one per dimension $d \in \{\text{plot}, \text{themes}, \text{characters}, \text{tone}, \text{structure}\}$. The plot vector encodes the TMDB overview; the other four encode the comma-joined label lists. Encoding the five dimensions for all \nFilms{} films took 50.6~s (\encodeMsPerFilm~ms per film).
+
+\subsection{Scoring}
+
+Given a seed film $q$ and viewer weights $w_d \in [0, 3]$, the narrative model scores every candidate film $m$ by a weighted average of per-dimension cosine similarities:
+\begin{equation}
+  \mathrm{score}(q, m) = \frac{\sum_d w_d \cos\big(v_d(q), v_d(m)\big)}{\sum_d w_d}.
+  \label{eq:score}
+\end{equation}
+Equal weights reduce this to the mean similarity over the five dimensions. When a viewer picks two or three seed films, their vectors are averaged per dimension before scoring. The baseline uses $\cos(v(q), v(m))$. Both return the $k$ highest-scoring films other than the seeds.
+
+\subsection{System and interface}
+
+Fig.~\ref{fig:arch} shows the pipeline. Every stage writes to one vector artifact, a compressed NumPy~\cite{harris2020numpy} archive holding the six arrays. The web app, the evaluator and the benchmark all read this same artifact, so the system we measured is the system viewers use. The web app loads the artifact once and answers each request with an in-memory matrix--vector product; there is no approximate index at this scale.
+
+Fig.~\ref{fig:app} shows the interface. A viewer searches for one to three reference films, switches between the single-vector and narrative profiles, and sets the five weights with sliders. Genre include and exclude filters and a year range apply before ranking, for both profiles.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{\input{figures/architecture.tex}}
+  \caption{System architecture. MovieLens and TMDB data are filtered to \nFilms{} films, labeled by a local LLM and encoded by a frozen MiniLM into one artifact with six vector arrays. The web app, evaluator and benchmark all read that artifact. MovieLens ratings (dashed) reach only the evaluator.}
+  \label{fig:arch}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{app-controls.png}
+  \caption{The web app with the seed \emph{The Shawshank Redemption}, themes weighted 3, plot and tone 1, characters and structure 0, comedies excluded and years up to 1999. Escape and hope stories rank first. Viewers decide what ``similar'' means instead of accepting one fixed notion. Demo sample of 79 films.}
+  \label{fig:app}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Evaluation Setup}
+\label{sec:setup}
+
+We had planned a blind rating study with classmates; it was not possible in the time available, so relevance is measured offline from MovieLens ratings. Section~\ref{sec:discussion} discusses what this proxy can and cannot show.
+
+\subsection{Relevance: the co-like rate}
+
+For a seed $q$, let $F_q$ be the users who rated $q$ at least 4 out of 5. For a recommended film $m$, let $R_{qm} \subseteq F_q$ be those users who also rated $m$. The co-like rate of the pair is
+\begin{equation}
+  \mathrm{colike}(q, m) = \frac{\big|\{u \in R_{qm} : r_{um} \geq 4\}\big|}{|R_{qm}|},
+  \label{eq:colike}
+\end{equation}
+defined only when $|R_{qm}| \geq \minOverlap$ (Fig.~\ref{fig:colike}). It answers: of the seed's fans who saw the recommendation, how many liked it too? A list's score is the mean over its scorable recommendations, and a method's score is the mean over seed films. \emph{Coverage} is the share of recommendations with enough shared raters to be scored.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{\input{figures/colike.tex}}
+  \caption{The co-like rate for one seed--recommendation pair: of the seed's fans who also rated the recommendation, the share who gave it at least 4/5. Pairs with fewer than \minOverlap{} shared raters are not scored. Bar lengths are schematic.}
+  \label{fig:colike}
+\end{figure}
+
+\subsection{Diversity}
+
+Genre diversity is the mean pairwise Jaccard distance between the TMDB genre sets of the films in a list~\cite{ziegler2005diversification}: 0 when every film has the same genres, 1 when no two films share one. It is reported in percentage points (pp) like the co-like rate.
+
+\subsection{Baselines}
+
+\begin{itemize}
+  \item \textbf{Single-vector}: one MiniLM vector per film (Section~\ref{sec:method}). This is the main comparison, since it uses the same encoder and the same metadata.
+  \item \textbf{Genre overlap}: ranks films by Jaccard similarity of genre sets, the simplest ``more like this'' recommender.
+  \item \textbf{Popularity}: the most-rated films, ignoring the seed. It shows how much the co-like rate rewards popular films.
+  \item \textbf{Matched random}: for each film the narrative model recommends, a random film with between half and twice as many ratings. It controls for popularity, so beating it shows the ranking carries information beyond popularity.
+\end{itemize}
+
+\subsection{Protocol and statistics}
+
+We drew \nQueries{} seed films at random from films with at least \minOverlap{} fans. The headline test uses equal weights and lists of $k = 10$. An exploratory sweep repeats the evaluation at $k \in \{5, 10, 20\}$ for 16 weight settings (each dimension alone, equal weights and 10 random weightings), \nCells{} cells in all.
+
+Every comparison is paired by seed film: we compute the narrative score minus the baseline score for each seed with both scores defined, then report the mean difference with a 95\% percentile bootstrap interval (10,000 resamples)~\cite{efron1993bootstrap} and a two-sided sign-flip permutation $p$-value. Pairing removes the large variation between seeds, which would otherwise hide small differences. Holm's correction~\cite{holm1979simple} controls the familywise error rate within the headline comparisons and, separately, across the sweep.
+
+\subsection{Systems cost and budget}
+
+We measured in-process search latency (500 queries, $k=10$), HTTP latency under an open-loop load test at 5, 20, 50 and 100 requests/s for 5~s each, resident vector memory and artifact size. We judged them against two budgets: 100~ms p95 latency and 256~MiB of resident vectors. The proposal promised a fixed budget but did not set its values; we chose these values after the proposal.
+
+% ------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Relevance and diversity}
+
+Table~\ref{tab:methods} gives each method's mean scores and Fig.~\ref{fig:paired} the paired differences. The narrative model was \emph{not} more relevant than the single-vector baseline: its co-like rate was \vsSingleColike~pp lower (95\% CI \vsSingleColikeLo{} to \vsSingleColikeHi), and the difference is not significant after Holm correction ($p = \vsSingleColikeP$). Against genre overlap the relevance difference was \vsGenreColike~pp and inconclusive ($p = \vsGenreColikeP$). The narrative model beat matched random by \vsRandColike~pp, so its rankings carry real signal, but trailed popularity by \vsPopColike~pp.
+
+On diversity the picture splits. The narrative model's lists were \vsGenreDiv~pp more genre-diverse than genre overlap, the clearest effect in the study, but \vsSingleDiv~pp less diverse than the single-vector baseline. The diversity gain the hypothesis predicted is real against genre matching and absent against the stronger baseline.
+
+\begin{table}[t]
+  \caption{Mean scores per method, equal weights, $k = 10$}
+  \label{tab:methods}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Method & Co-like & Diversity & Genres & Coverage \\
+    & (\%) & (\%) & & (\%) \\
+    \midrule
+    \csname @@input\endcsname figures/generated/table-methods.tex
+    \bottomrule
+  \end{tabular}\\[2pt]
+  \parbox{\columnwidth}{\footnotesize Means over seed films with scorable recommendations. Genres: distinct genres per list. Coverage: share of recommendations with $\geq$\minOverlap{} shared raters. Paired differences (Fig.~\ref{fig:paired}) use only seeds scored by both methods, so they do not equal differences of these means exactly.}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{\input{figures/paired.tex}}
+  \caption{Narrative model minus each baseline, paired by seed film (equal weights, $k=10$). Bars are 95\% bootstrap intervals; positive values favor the narrative model. It is slightly below the single-vector baseline on relevance and inconclusive against genre overlap, far more diverse than genre overlap and slightly less diverse than single-vector. The relevance gain we expected does not appear.}
+  \label{fig:paired}
+\end{figure}
+
+\subsection{Weight settings}
+
+If the equal weighting were simply a poor choice, some other weighting should do better. Fig.~\ref{fig:weights} shows every setting in the sweep relative to the single-vector baseline. None of the \nCells{} cells has a higher co-like rate than the baseline (\nCellsBeat{} of \nCells{}), at any list length; the shaded quadrant, where a setting would beat the baseline on both metrics, is empty. Among single dimensions, plot comes closest on relevance, which is expected because the plot vector encodes the same overview text that dominates the baseline document. Characters and structure alone give the most diverse lists but the least relevant ones. Across settings, more diversity generally came with lower relevance.
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/weights.tex}}
+  \caption{Every weight setting compared with the single-vector baseline (the crossing lines at 0,0), for lists of 5, 10 and 20 films. Dots are settings that use one dimension alone, diamonds equal weights and gray dots 10 random weightings. No setting lies right of zero: none beats the baseline on relevance. Plot alone is closest; characters and structure alone are the most diverse but the least relevant, a relevance--diversity trade-off. The shaded quadrant, better on both, is empty.}
+  \label{fig:weights}
+\end{figure*}
+
+\subsection{Qualitative example}
+
+Table~\ref{tab:shawshank} lists the full-catalog top five for \emph{The Shawshank Redemption}. The single-vector list holds prison and crime films from 1995 to 2017, led by a comedy (\emph{Get Hard}). The narrative list reaches back to 1937 and across war and fantasy (\emph{Grand Illusion}, \emph{The Green Mile}), which matches the escape-and-hope reading of the film, though it also includes a comedy (\emph{Tough Guys}). Examples like this are illustrative only and were not scored.
+
+\begin{table}[t]
+  \caption{Top five for \emph{The Shawshank Redemption}, full catalog}
+  \label{tab:shawshank}
+  \centering
+  \begin{tabular}{@{}rll@{}}
+    \toprule
+    & Single-vector baseline & Narrative model \\
+    \midrule
+    \csname @@input\endcsname figures/generated/table-shawshank.tex
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Systems cost}
+
+The narrative model costs more, as predicted, but the cost is small at this scale (Fig.~\ref{fig:latency}). Its p95 in-process search time was \latMulti{}~ms against \latSingle{}~ms for the baseline, about 2.4$\times$. Over HTTP at 100 requests/s, p95 latency was \httpMulti{}~ms against \httpSingle{}~ms, with no errors. All paths are far below the 100~ms budget, and 100 requests/s was the highest rate we tested, not a saturation point.
+
+Memory grows with the number of vectors (Fig.~\ref{fig:capacity}). The five narrative arrays use \memNarr{}~MiB against \memSingle{}~MiB for the baseline, \memTotal{}~MiB in total, which passes the 256~MiB budget. The compressed artifact is 46.2~MiB, with the narrative arrays 4.49$\times$ the size of the baseline on disk. At the same per-film cost the budget holds about \maxFilms{} films. At the full TMDB catalog of 87,585 films the vectors would need 769.8~MiB, so that scale would require half-precision vectors, fewer dimensions or memory-mapped storage. Search stays fast at that size, but the scaling rows use synthetic vectors and make no quality claim.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{\input{figures/latency.tex}}
+  \caption{p95 latency on the \nFilms{}-film catalog, in-process and over HTTP at 100 requests/s. The narrative model takes about 2.4$\times$ the search time of the single-vector baseline, but every path stays far below the 100~ms budget.}
+  \label{fig:latency}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{\input{figures/capacity.tex}}
+  \caption{Resident vector memory against the 256~MiB budget. The real catalog uses \memTotal{}~MiB and passes; about \maxFilms{} films fit. The 87,585-film point uses synthetic vectors and shows that the full TMDB catalog would exceed the budget without a storage change.}
+  \label{fig:capacity}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Did we answer the research question?}
+
+Table~\ref{tab:scorecard} checks each claim in the hypothesis against the evidence. The cost side held and the cost was small. The relevance gain did not appear, the diversity gain appeared only against genre matching, and the claim about matching viewers' preferences was not tested. The question is therefore partly answered: separate narrative embeddings bought control and cross-genre breadth, not accuracy.
+
+\begin{table}[t]
+  \caption{Hypothesis scorecard}
+  \label{tab:scorecard}
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.75cm}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{3.6cm}@{}}
+    \toprule
+    Claim & Verdict & Evidence \\
+    \midrule
+    More relevant than single-vector & Not supported & \vsSingleColike~pp, Holm $p=\vsSingleColikeP$; \nCellsBeat{} of \nCells{} settings better \\
+    More relevant than genre overlap & Inconclusive & \vsGenreColike~pp, Holm $p=\vsGenreColikeP$ \\
+    More diverse than genre overlap & Supported & \vsGenreDiv~pp \\
+    More diverse than single-vector & Not supported & \vsSingleDiv~pp \\
+    Better match to viewer preferences & Not tested & Needs a viewer study; sliders do change results \\
+    Costs more latency and storage & Supported & 2.4$\times$ p95 latency, 5$\times$ vector memory \\
+    Stays within a fixed budget & Yes at \nFilms{} films & \latMulti{}~ms, \memTotal{}~MiB; limit near \maxFilms{} films \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Why no relevance gain?}
+
+We see three likely causes, in order of how much we think they matter.
+
+\textbf{Label quality.} The narrative vectors can only be as good as the labels they encode. The prompt asked for character \emph{roles}, yet the 3B model mostly returned names, so the character vector compares films by who is in them rather than by kinds of characters. Structure alone was the least relevant dimension, and the structure array compresses to about half the size of the others in the artifact, a sign of a small, repetitive label vocabulary.
+
+\textbf{Overlap with the baseline.} The single-vector document already contains the overview, genres, keywords and cast. The plot vector encodes the same overview, and the label lists mostly restate it, so the narrative model adds little information the baseline lacks while averaging in noisier signals.
+
+\textbf{The metric.} The co-like rate rewards films that the seed's fans also watched and liked, which favors popular films: popularity, which ignores the seed entirely, scored \popColike\% against \singleColike\% for the single-vector baseline. A metric that measures co-viewing will not credit a cross-genre recommendation that fans rarely watched, even if they would enjoy it, so it may understate the value of the narrative model's broader lists.
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \textbf{No viewer study.} Relevance is an offline proxy, and the claim about matching viewers' preferences is untested.
+  \item \textbf{Budgets chosen after the proposal.} The 100~ms and 256~MiB limits are reasonable for a local app but were not fixed in advance.
+  \item \textbf{Scale.} Quality results cover \nFilms{} films with many ratings; scaling results beyond that use synthetic vectors.
+  \item \textbf{Load test.} One machine, 5~s windows and at most 100 requests/s; it is not a saturation test.
+  \item \textbf{One encoder and one labeler.} A stronger labeler or encoder could change the result.
+\end{itemize}
+
+% ------------------------------------------------------------------
+\section{Conclusion}
+
+We built a movie recommender that lets viewers decide what ``similar'' means by weighting five narrative dimensions, and tested it against single-vector, genre, popularity and random baselines. Separate narrative embeddings did not improve relevance over one whole-film embedding under any weighting we tried, but they produced far more varied lists than genre matching and gave viewers direct control, at a cost of a fraction of a millisecond per query and about \memTotal{}~MiB of memory.
+
+The most promising next step is better labels: a stronger labeling model and checks that character labels are roles rather than names. After that, learning default weights from ratings, blending in a collaborative or popularity signal, and half-precision or approximate-search storage for larger catalogs. Finally, a small blind viewer study would test the preference-match claim that offline ratings cannot. More broadly, our results suggest that controllability is worth offering even without an accuracy gain, because it is cheap, and that rating-based metrics should be read with their popularity bias in mind.
+
+% ------------------------------------------------------------------
+\section*{Reproducibility}
+
+All code, reports and figure scripts are in our repository~\cite{repo}. \texttt{reports/real\_data\_report.md} lists the commands that produced every result; \texttt{report/build.sh} regenerates this paper's figures and numbers from those reports.
+
+\section*{Acknowledgment}
+
+We thank Dr. Pooyan Jamshidi for guidance and feedback throughout this project in CSCE 585. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

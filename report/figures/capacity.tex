@@ -1,0 +1,34 @@
+% Figure 9: resident vector memory by catalog size against the 256 MiB budget.
+% Data: generated/scaling.csv from reports/reconstruction_benchmark.json.
+\begin{tikzpicture}
+  \begin{axis}[
+      width=0.98\columnwidth, height=4.6cm,
+      xmin=0, xmax=92, ymin=0, ymax=860,
+      xtick={0,20,40,60,80}, ytick={0,256,500,750},
+      xlabel={Catalog size (thousands of films)}, ylabel={Vector memory (MiB)},
+      tick label style={font=\scriptsize}, label style={font=\footnotesize},
+      axis line style={ink!45}, tick style={ink!45},
+      grid=major, major grid style={ink!10},
+      legend style={font=\scriptsize, draw=none, fill=none, at={(0.5,1.02)}, anchor=south}, legend columns=2,
+      legend cell align=left, clip=false,
+    ]
+    \draw[rust, dashed, line width=0.8pt] (axis cs:0,256) -- (axis cs:92,256)
+      node[pos=1, anchor=north east, font=\scriptsize, text=rust] {256 MiB budget};
+    % Measured on the real catalog (solid) and synthetic projection (dashed).
+    \addplot[narr, line width=1.1pt, mark=*, mark size=1.6pt]
+      table[col sep=comma, x=films, y=total_mb, restrict x to domain=0:7] {figures/generated/scaling.csv};
+    \addlegendentry{Narrative model (6 arrays)}
+    \addplot[ink!45, line width=1.1pt, mark=*, mark size=1.4pt]
+      table[col sep=comma, x=films, y=single_mb, restrict x to domain=0:7] {figures/generated/scaling.csv};
+    \addlegendentry{Single-vector baseline (1 array)}
+    \addplot[narr, dashed, line width=1.1pt, mark=o, mark size=1.6pt, forget plot]
+      table[col sep=comma, x=films, y=total_mb, restrict x to domain=6:100] {figures/generated/scaling.csv};
+    \addplot[ink!45, dashed, line width=1.1pt, mark=o, mark size=1.4pt, forget plot]
+      table[col sep=comma, x=films, y=single_mb, restrict x to domain=6:100] {figures/generated/scaling.csv};
+    \draw[ink!60] (axis cs:6.194,70) -- (axis cs:6.194,330);
+    \node[font=\scriptsize, anchor=south west, text=ink, inner sep=1pt] at (axis cs:1,330) {\nFilms{} films (real): \memTotal{} MiB};
+    \fill[rust] (axis cs:29.127,256) circle (1.5pt);
+    \node[font=\scriptsize, anchor=west, text=ink] at (axis cs:30.5,200) {limit $\approx$\maxFilms{} films};
+    \node[font=\scriptsize, anchor=east, text=ink] at (axis cs:85,815) {87,585 films (synthetic): 769.8 MiB};
+  \end{axis}
+\end{tikzpicture}
