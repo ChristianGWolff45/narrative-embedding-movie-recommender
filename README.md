@@ -101,7 +101,7 @@ The evaluator compares single and weighted narrative retrieval against genre, po
 
 ## Final report and presentation
 
-- **Report:** [`report/main.pdf`](report/main.pdf) is the IEEE-format final report. `report/build.sh` regenerates every figure input and number from `reports/*.json`, then builds the PDF. It needs Python 3 with Pillow and a TeX Live install with IEEEtran, TikZ and pgfplots.
+- **Report:** [`final_report.pdf`](final_report.pdf) is the IEEE-format final report. Its source is in `report/`; `report/build.sh` regenerates every figure input and number from `reports/*.json`, builds the PDF, and copies it to the project root. It needs Python 3 with Pillow and a TeX Live install with IEEEtran, TikZ and pgfplots.
 - **Presentation:** [`presentation/final_presentation.pdf`](presentation/final_presentation.pdf) is the final presentation, exported from the team's Google Slides deck.
 - **Results:** [`reports/real_data_report.md`](reports/real_data_report.md) summarizes the evaluation, cost measurements and reproduction commands.
 
@@ -130,6 +130,6 @@ The unmodified TMDB wordmark in the Credits section is the [approved blue short 
 - `bin/` — project commands for fetching, labeling, building, evaluating, and serving.
 - `tests/` — synthetic-data tests for statistics, evaluation, benchmarks, and the web server.
 - `reports/` — committed evaluation, benchmark, and load-test results with charts.
-- `report/` — the LaTeX final report and its figure scripts.
+- `report/` — LaTeX source of `final_report.pdf` and its figure scripts.
 - `presentation/` — the final presentation as a PDF.
 - `movie_recommender_data_sources.md`, `notes.txt` — early planning notes from the start of the project.
